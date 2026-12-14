@@ -161,12 +161,22 @@ tg_load() {
 }
 
 # 줄 배열을 쓴다. 읽을 때의 줄끝을 따른다
+#   임시 파일에 다 쓴 뒤 한 번에 바꿔치기한다. 전에는 TODO.md 를 비우고 처음부터 썼다.
+#   그 사이에 다른 세션이 읽으면 줄 중간에서 끊긴 장부를 읽고, 그대로 저장하면 뒷부분이
+#   사라진다 (2026-12-14 재현 - 쓰는 동안 읽은 148번 중 147번이 덜 쓰인 장부였다)
+#   임시 파일을 못 쓰거나 바꿔치기가 막히면(편집기가 잡고 있을 때) 전처럼 바로 쓴다.
+#   TODO.md 가 심볼릭 링크면 링크가 일반 파일로 바뀌므로 바로 쓴다
 tg_save() {
-  if [ "${TG_CRLF:-0}" = 1 ]; then
-    printf '%s\r\n' "${TG_L[@]}" > "$TG_TODO"
-  else
-    printf '%s\n' "${TG_L[@]}" > "$TG_TODO"
+  local eol='\n' tmp="$TG_DIR/todo.$$.tmp"
+  [ "${TG_CRLF:-0}" = 1 ] && eol='\r\n'
+  if [ ! -L "$TG_TODO" ]; then
+    [ -d "$TG_DIR" ] || mkdir -p "$TG_DIR" 2>/dev/null
+    if { printf "%s$eol" "${TG_L[@]}" > "$tmp"; } 2>/dev/null && mv -f "$tmp" "$TG_TODO" 2>/dev/null; then
+      return 0
+    fi
+    rm -f "$tmp" 2>/dev/null
   fi
+  printf "%s$eol" "${TG_L[@]}" > "$TG_TODO"
 }
 
 # 제목으로 시작하는 줄을 찾는다 → TG_I (없으면 -1)

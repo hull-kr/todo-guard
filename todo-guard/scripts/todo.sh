@@ -266,7 +266,7 @@ case "$cmd" in
     tg_find_head "## 보류" || TG_L+=("" "## 보류 (사용자 확인 필요)")
     tg_append_to "## 보류" "${TG_TAKEN[@]}"
     tg_save
-    echo "[todo-guard] 보류로 옮겼습니다. 사용자에게 사유를 알리십시오." ;;
+    echo "[todo-guard] 보류로 옮겼습니다. 사용자에게 사유를 알리십시오. 나중에 새 번호로 이어서 끝내면 이 번호(#${id#\#})도 함께 done 하십시오." ;;
 
   add)
     [ $# -gt 0 ] || usage
